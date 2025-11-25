@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CinemaPlus</title>
+
+<style>
+    body {
+        margin: 0;
+        background: #f5f5f5;
+        font-family: Arial, sans-serif;
+        color: #111;
+    }
+
+    header {
+        background: #ffffff;
+        color: #e50914;
+        padding: 18px;
+        text-align: center;
+        font-size: 28px;
+        font-weight: bold;
+        border-bottom: 2px solid #ddd;
+    }
+
+    #authContainer {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 40px 20px;
+    }
+
+    input, button {
+        width: 85%;
+        padding: 12px;
+        margin: 10px 0;
+        border-radius: 8px;
+        border: 1px solid #ccc;
+        font-size: 16px;
+    }
+
+    button {
+        background: #e50914;
+        color: white;
+        border: none;
+        cursor: pointer;
+    }
+    button:hover { background: #b20710; }
+
+    #searchBar {
+        display: none;
+        width: 90%;
+        margin: 15px auto;
+        padding: 12px;
+        font-size: 17px;
+        border-radius: 10px;
+        border: 1px solid #ccc;
+    }
+
+    #movies {
+        display: none;
+        padding: 20px;
+        display: grid;
+        gap: 15px;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    }
+
+    .movie {
+        background: #ffffff;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0px 2px 8px rgba(0,0,0,0.15);
+        cursor: pointer;
+        transition: 0.2s;
+    }
+    .movie:hover { transform: scale(1.05); }
+
+    .movie img {
+        width: 100%;
+        height: 220px;
+        object-fit: cover;
+    }
+
+    .movie-title {
+        text-align: center;
+        padding: 12px;
+        font-weight: bold;
+        font-size: 17px;
+    }
+
+    #adminBtn {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        background: #e50914;
+        color: white;
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        font-size: 32px;
+        cursor: pointer;
+        box-shadow: 0px 4px 10px rgba(0,0,0,0.4);
+    }
+
+    #adminPanel {
+        display: none;
+        background: #ffffff;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        padding: 25px;
+        overflow-y: auto;
+    }
+
+    .userCard {
+        background: #f1f1f1;
+        padding: 10px;
+        margin: 10px 0;
+        border-radius: 10px;
+    }
+
+    /* Tela de bloqueio */
+    #bloqueio {
+        position: fixed;
+        top: 0; left: 0;
+        width: 100%; height: 100%;
+        background: rgba(0,0,0,0.9);
+        color: white;
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        font-size: 22px;
+        text-align: center;
+        z-index: 9999;
+    }
+    #bloqueio a {
+        background: #25D366;
+        padding: 14px 30px;
+        color: white;
+        font-size: 22px;
+        border-radius: 10px;
+        text-decoration: none;
+        margin-top: 20px;
+    }
+
+    /* Loading */
+    #loadingScreen {
+        position: fixed;
+        top: 0; left: 0;
+        width: 100%; height: 100%;
+        background: rgba(255,255,255,0.8);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 99999;
+    }
+
+    .spinner {
+        width: 60px;
+        height: 60px;
+        border: 5px solid #444;
+        border-top-color: #e50914;
+        border-radius: 50%;
+        animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+
+<body>
+
+<header>🎬 CinemaPlus</header>
+
+<div id="loadingScreen"><div class="spinner"></div></div>
+
+<input id="searchBar" type="text" placeholder="Pesquisar filmes..." onkeyup="filterMovies()">
+
+<div id="authContainer">
+    <h2>Login / Registro</h2>
+    <input id="email" type="email" placeholder="Email">
+    <input id="password" type="password" placeholder="Senha">
+    <button onclick="registerUser()">Registrar</button>
+    <button onclick="loginUser()">Entrar</button>
+</div>
+
+<div id="movies"></div>
+
+<div id="adminBtn" onclick="openAdmin()">+</div>
+
+<!-- Painel Admin -->
+<div id="adminPanel">
+
+    <h2>Painel Administrativo</h2>
+
+    <h3>Adicionar Filme</h3>
+    <input id="title" placeholder="Título do filme">
+    <label>Capa:</label>
+    <input id="imageFile" type="file" accept="image/*">
+    <label>Vídeo:</label>
+    <input id="videoFile" type="file" accept="video/*">
+
+    <button onclick="addMovie()">Adicionar</button>
+
+    <hr>
+
+    <h3>Filmes cadastrados</h3>
+    <div id="adminMovies"></div>
+
+    <hr>
+
+    <h3>Usuários Registrados</h3>
+    <div id="adminUsers"></div>
+
+    <button onclick="closeAdmin()">Fechar</button>
+
+</div>
+
+<!-- Bloqueio -->
+<div id="bloqueio">
+    <p>Acesso ao filme bloqueado ⚠️</p>
+    <p>Para liberar o plano semanal (R$ 5,00), fale no WhatsApp:</p>
+
+    <a href="https://wa.me/5592984016424" target="_blank">Falar no WhatsApp</a>
+    
+    <button onclick="closeBloqueio()" style="margin-top:20px; padding:10px 25px; font-size:18px;">Fechar</button>
+</div>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-storage.js"></script>
+
+<script>
+const firebaseConfig = {
+    apiKey: "AIzaSyATrXj1gpBlZ0iN16WivHZC4hewBrCA_-o",
+    authDomain: "cinemaplus-6b09f.firebaseapp.com",
+    projectId: "cinemaplus-6b09f",
+    storageBucket: "cinemaplus-6b09f.firebasestorage.app",
+    messagingSenderId: "485111238020",
+    appId: "1:485111238020:web:1fee238d31ce9ddf3be1d1"
+};
+
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+const storage = firebase.storage();
+
+let currentUserEmail = "";
+
+function showLoading(){ loadingScreen.style.display="flex"; }
+function hideLoading(){ loadingScreen.style.display="none"; }
+
+function registerUser(){
+    const email = emailInput.value;
+    const pass = password.value;
+
+    showLoading();
+    auth.createUserWithEmailAndPassword(email, pass)
+    .then(()=>{
+        db.collection("users").doc(email).set({
+            liberado: false,
+            expira: null
+        });
+        hideLoading();
+        alert("Registrado!");
+    })
+    .catch(e=>{
+        hideLoading();
+        alert(e.message);
+    });
+}
+
+function loginUser(){
+    const email = emailInput.value;
+    const pass = password.value;
+
+    showLoading();
+    auth.signInWithEmailAndPassword(email, pass)
+    .then(()=>{
+        currentUserEmail = email;
+
+        authContainer.style.display = "none";
+        movies.style.display = "grid";
+        searchBar.style.display = "block";
+
+        if(email === "jonasilvadesouza55@gmail.com"){
+            adminBtn.style.display = "flex";
+        }
+
+        loadMovies().then(()=>hideLoading());
+    })
+    .catch(e=>{
+        hideLoading();
+        alert(e.message);
+    });
+}
+
+function checkMovieAccess(link){
+    db.collection("users").doc(currentUserEmail).get().then(doc=>{
+        const data = doc.data();
+        const now = Date.now();
+
+        if(!data || !data.liberado || now > data.expira){
+            bloqueio.style.display = "flex";
+        } else {
+            window.open(link, "_blank");
+        }
+        hideLoading();
+    });
+}
+
+function openMovie(link){
+    showLoading();
+    setTimeout(()=> checkMovieAccess(link), 500);
+}
+
+function closeBloqueio(){
+    bloqueio.style.display = "none";
+}
+
+async function loadMovies(){
+    showLoading();
+
+    return db.collection("filmes").get().then(snap=>{
+        movies.innerHTML = "";
+
+        snap.forEach(doc=>{
+            const m = doc.data();
+
+            movies.innerHTML += `
+                <div class="movie" onclick="openMovie('${m.link}')">
+                    <img src="${m.image}">
+                    <div class="movie-title">${m.title}</div>
+                </div>
+            `;
+        });
+
+        hideLoading();
+    });
+}
+
+function filterMovies(){
+    const q = searchBar.value.toLowerCase();
+
+    document.querySelectorAll(".movie").forEach(div=>{
+        div.style.display = div.innerText.toLowerCase().includes(q) ? "block" : "none";
+    });
+}
+
+function openAdmin(){
+    if(currentUserEmail !== "jonasilvadesouza55@gmail.com"){
+        alert("Apenas o administrador pode acessar");
+        return;
+    }
+
+    showLoading();
+    setTimeout(()=>{
+        adminPanel.style.display="block";
+        loadAdminUsers();
+        loadAdminMovies();
+        hideLoading();
+    }, 500);
+}
+
+function closeAdmin(){
+    adminPanel.style.display="none";
+}
+
+function loadAdminUsers(){
+    db.collection("users").get().then(snap=>{
+        adminUsers.innerHTML = "";
+
+        snap.forEach(doc=>{
+            const u = doc.data();
+            const status = u.liberado ? "LIBERADO" : "BLOQUEADO";
+
+            adminUsers.innerHTML += `
+                <div class="userCard">
+                    <span>Email:</span> ${doc.id}<br>
+                    <span>Status:</span> ${status}<br><br>
+                    <button onclick="liberarUser('${doc.id}')">Liberar 7 dias</button>
+                    <button onclick="bloquearUser('${doc.id}')">Bloquear</button>
+                </div>
+            `;
+        });
+    });
+}
+
+function liberarUser(email){
+    db.collection("users").doc(email).update({
+        liberado: true,
+        expira: Date.now() + 7*24*60*60*1000
+    }).then(()=> loadAdminUsers());
+}
+
+function bloquearUser(email){
+    db.collection("users").doc(email).update({
+        liberado: false
+    }).then(()=> loadAdminUsers());
+}
+
+async function addMovie(){
+    const title = document.getElementById("title").value;
+    const imageFile = imageFile.files[0];
+    const videoFile = videoFile.files[0];
+
+    if(!title || !imageFile || !videoFile){
+        alert("Preencha tudo!");
+        return;
+    }
+
+    showLoading();
+
+    const imgRef = storage.ref("filmes/" + Date.now() + "_" + imageFile.name);
+    const vidRef = storage.ref("filmes/" + Date.now() + "_" + videoFile.name);
+
+    const imgUpload = await imgRef.put(imageFile);
+    const imgURL = await imgUpload.ref.getDownloadURL();
+
+    const vidUpload = await vidRef.put(videoFile);
+    const vidURL = await vidUpload.ref.getDownloadURL();
+
+    db.collection("filmes").add({
+        title: title,
+        image: imgURL,
+        link: vidURL
+    }).then(()=>{
+        hideLoading();
+        alert("Filme adicionado!");
+        loadMovies();
+        loadAdminMovies();
+    });
+}
+
+function loadAdminMovies(){
+    db.collection("filmes").get().then(snapshot=>{
+        adminMovies.innerHTML = "";
+
+        snapshot.forEach(doc=>{
+            const m = doc.data();
+
+            adminMovies.innerHTML += `
+                <div class="userCard">
+                    <span>${m.title}</span>
+                    <button onclick="deleteMovie('${doc.id}')">Excluir</button>
+                </div>
+            `;
+        });
+    });
+}
+
+function deleteMovie(id){
+    showLoading();
+    db.collection("filmes").doc(id).delete().then(()=>{
+        alert("Removido!");
+        loadMovies();
+        loadAdminMovies();
+        hideLoading();
+    });
+}
+</script>
+
+</body>
+</html>
